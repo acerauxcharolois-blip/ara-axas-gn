@@ -8,7 +8,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.axus.app"
+        applicationId = "com.axus.ara.axas"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
