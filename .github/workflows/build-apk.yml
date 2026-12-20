@@ -10,20 +10,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Build Debug APK
         run: |
-          GRADLEW=$(find src_app -name gradlew | head -n 1)
-          ROOT_DIR=$(dirname "$GRADLEW")
-          cd "$ROOT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          cd src_app/AXUS-finance
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: "**/build/outputs/apk/debug/*.apk"
+          path: src_app/AXUS-finance/app/build/outputs/apk/debug/*.apk
