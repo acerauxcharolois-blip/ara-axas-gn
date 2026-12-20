@@ -1,0 +1,57 @@
+name: Build ARA
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['ARA.apk', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Icône ARA
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+          mkdir -p icon
+          [ -f icon/icon.jpg ] || convert -size 512x512 xc:black icon/icon.jpg
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; s=${d##*:}
+            mkdir -p app/src/main/res/mipmap-$n
+            convert icon/icon.jpg -resize ${s}x${s}^ -gravity center -extent ${s}x${s} app/src/main/res/mipmap-$n/ic_launcher.png
+            cp app/src/main/res/mipmap-$n/ic_launcher.png app/src/main/res/mipmap-$n/ic_launcher_round.png
+          done
+
+      - name: Compiler
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: APK à la racine du dépôt
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk ARA.apk
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -f ARA.apk
+          git commit -m "ARA.apk [skip ci]" || echo "rien à commiter"
+          git pull --rebase origin main || true
+          git push
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARA
+          path: ARA.apk
